@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import ClassVar
 from zoneinfo import ZoneInfo
 
@@ -50,11 +50,17 @@ class Event:
         }
 
         if self.all_day:
+            # TimeTree's end date for an all-day event is inclusive (the
+            # last day of the event), while Google Calendar's end date is
+            # exclusive (the day after the last day). Shift the end by
+            # one day, matching vendor/timetree_exporter's iCal handling.
+            # Without this, a single-day event gets start == end, which
+            # Google Calendar rejects as an invalid all-day event.
             event["start"] = {
-                "date": self.start.strftime("%Y-%m-%d"),
+                "date": self.start.date().isoformat(),
             }
             event["end"] = {
-                "date": self.end.strftime("%Y-%m-%d"),
+                "date": (self.end.date() + timedelta(days=1)).isoformat(),
             }
         else:
             event["start"] = {
